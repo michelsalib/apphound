@@ -1,0 +1,24 @@
+{
+  "name": "@michelsalib/apphound",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Find how a program was installed, where it lives, which version it is, and how to update it",
+  "license": "MIT",
+  "author": "Michel Salib",
+  "type": "module",
+  "bin": {
+    "apphound": "dist/apphound.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "bun src/cli.ts",
+    "build": "bun build src/cli.ts --target=node --minify --outfile dist/apphound.js",
+    "test": "bun test --timeout 30000"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.4"
+  }
+}
