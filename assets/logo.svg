@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="apphound logo">
+  <title>apphound</title>
+  <rect width="256" height="256" rx="52" fill="#1b1f2a"/>
+  <!-- the box's flaps, open behind the beagle: it has climbed in to see what was installed -->
+  <path d="M30 176 L8 140 L66 132 L80 176 Z" fill="#b7834c" stroke="#7a5530" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M226 176 L248 140 L190 132 L176 176 Z" fill="#b7834c" stroke="#7a5530" stroke-width="3" stroke-linejoin="round"/>
+  <!-- the beagle, envhound's hound: floppy ears (the right one mirrors the left), a white blaze, a smile -->
+  <g transform="translate(-12.8 -34) scale(1.1)">
+  <path id="ear" d="M90 68 C60 66 40 104 42 152 C43 182 62 198 80 186 C98 172 104 124 108 86 Z" fill="#8c4214"/>
+  <use href="#ear" xlink:href="#ear" transform="matrix(-1 0 0 1 256 0)"/>
+  <path d="M128 48 C172 48 192 80 192 116 C192 154 170 182 128 182 C86 182 64 154 64 116 C64 80 84 48 128 48 Z" fill="#e08a3a"/>
+  <path d="M128 60 C135 60 140 92 145 126 L111 126 C116 92 121 60 128 60 Z" fill="#fbf1e3"/>
+  <ellipse cx="128" cy="152" rx="42" ry="32" fill="#fbf1e3"/>
+  <path d="M88 92 Q100 82 113 90" stroke="#a8521a" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M168 92 Q156 82 143 90" stroke="#a8521a" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="102" cy="114" r="12" fill="#2b1d14"/><circle cx="98" cy="109.5" r="4" fill="#ffffff"/>
+  <circle cx="154" cy="114" r="12" fill="#2b1d14"/><circle cx="150" cy="109.5" r="4" fill="#ffffff"/>
+  <path d="M110 136 Q128 127 146 136 Q146 151 128 156 Q110 151 110 136 Z" fill="#2b1d14"/>
+  <ellipse cx="121" cy="137" rx="6" ry="2.8" fill="#6a564a"/>
+  <path d="M117 167 C117 188 139 188 139 167 Z" fill="#f07c8a"/>
+  <path d="M128 172 V180" stroke="#d65a6c" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M128 156 V163 M106 160 Q117 172 128 163 Q139 172 150 160" stroke="#2b1d14" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- the package it looks over, paws on the edge: a cardboard box, taped, with its shipping label -->
+  <rect x="24" y="172" width="208" height="68" rx="8" fill="#d9a86a" stroke="#7a5530" stroke-width="3"/>
+  <rect x="25.5" y="173.5" width="205" height="9" fill="#b7834c"/>
+  <rect x="116" y="182" width="24" height="56.5" fill="#e9c98f" opacity="0.75"/>
+  <ellipse cx="88" cy="173" rx="22" ry="12" fill="#e08a3a"/><path d="M77 171 v6 M88 170 v7 M99 171 v6" stroke="#a8521a" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="168" cy="173" rx="22" ry="12" fill="#e08a3a"/><path d="M157 171 v6 M168 170 v7 M179 171 v6" stroke="#a8521a" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- "this side up", printed on the box -->
+  <path d="M44 226 V202 M36 210 L44 200 L52 210 M68 226 V202 M60 210 L68 200 L76 210" stroke="#7a5530" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- the label: a barcode and an address, and its version stamped green: the hound has checked it -->
+  <rect x="150" y="194" width="66" height="38" rx="4" fill="#fbf1e3"/>
+  <path d="M157 200 v18 M161 200 v18 M164 200 v18 M169 200 v18 M172 200 v18 M176 200 v18 M181 200 v18 M184 200 v18" stroke="#2b1d14" stroke-width="2"/>
+  <path d="M157 225 h26" stroke="#8a7d72" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="200" cy="211" r="9" fill="#7fd18b"/>
+  <path d="M195.5 211 l3 3 l6 -6.5" stroke="#0f1218" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
