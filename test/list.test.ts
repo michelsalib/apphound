@@ -4,6 +4,10 @@ import { type Entry, listCtx, listInstalls, search } from "../src/list.ts";
 import { listCommands } from "../src/path.ts";
 import { fakeCtx, tree } from "./helpers.ts";
 
+// A Linux or macOS layout: symlinks, executable bits and / paths, which a Windows file system can't
+// stand for. Windows' own layouts have their own tests.
+const posix = test.skipIf(process.platform === "win32");
+
 const entry = (name: string, installer: string, file: string): Entry => ({
   name,
   file,
@@ -34,7 +38,7 @@ test("search: every word, in name, installer or path, names first; not the label
   expect(search(entries, "")).toEqual(entries);
 });
 
-test("listCommands: each name once, its files in PATH order", () => {
+posix("listCommands: each name once, its files in PATH order", () => {
   const root = tree({
     "a/tool": { exec: "#!/bin/sh\n" },
     "a/notes.txt": "not a program",

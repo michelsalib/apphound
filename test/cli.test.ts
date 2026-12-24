@@ -36,6 +36,17 @@ test("usage errors exit 2, a name not in PATH 1", () => {
   expect(r.stdout).toBe("apphound-no-such-program is not in PATH\n");
 });
 
+test("completion and upgrade are commands, unless -- comes first", () => {
+  expect(cli(["completion", "bash"]).stdout).toContain("apphound __complete");
+  expect(cli(["completion"]).status).toBe(2);
+  expect(cli(["completion", "tcsh"]).status).toBe(2);
+  // a checkout: told its own command, nothing downloaded
+  expect(cli(["upgrade"]).stdout).toContain("git pull && bun run build");
+  const r = cli(["--", "upgrade"], { PATH: "/nonexistent" });
+  expect(r.status).toBe(1);
+  expect(r.stdout).toBe("upgrade is not in PATH\n");
+});
+
 test.skipIf(onWindows)(
   "without a name, piped: every program in PATH, in columns",
   () => {

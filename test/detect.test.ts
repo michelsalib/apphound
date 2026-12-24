@@ -9,6 +9,10 @@ import { links } from "../src/path.ts";
 import { candidates } from "../src/system.ts";
 import { fakeCtx, tree } from "./helpers.ts";
 
+// A Linux or macOS layout: symlinks, executable bits and / paths, which a Windows file system can't
+// stand for. Windows' own layouts have their own tests.
+const posix = test.skipIf(process.platform === "win32");
+
 const target = (file: string, name = bare(file)): Target => {
   const l = links(file);
   return { name, file, links: l, real: l.at(-1) ?? file };
@@ -25,35 +29,41 @@ const at = (file: string, ...l: string[]): Target => ({
 const exec = (s = "#!/bin/sh\necho 1.0.0\n") => ({ exec: s });
 
 describe("Node.js", () => {
-  test("npm global package under nvm's Node.js: package.json's name and version", async () => {
-    const root = tree({
-      ".nvm/versions/node/v24.16.0/lib/node_modules/@scope/tool/package.json":
-        '{"name":"@scope/tool","version":"1.2.3"}',
-      ".nvm/versions/node/v24.16.0/lib/node_modules/@scope/tool/cli.js": exec(),
-      ".nvm/versions/node/v24.16.0/bin/tool": {
-        link: "../lib/node_modules/@scope/tool/cli.js",
-      },
-    });
-    const ctx = fakeCtx({
-      fetch: {
-        "https://registry.npmjs.org/@scope%2Ftool/latest": { version: "1.3.0" },
-      },
-    });
-    const i = detect(
-      target(join(root, ".nvm/versions/node/v24.16.0/bin/tool")),
-      ctx,
-    );
-    expect(i).toMatchObject({
-      installer: "npm",
-      package: "@scope/tool",
-      version: "1.2.3",
-      update: "npm install -g @scope/tool@latest",
-    });
-    expect(i.note).toContain("nvm's Node.js 24.16.0");
-    expect(await i.latest!()).toEqual({ version: "1.3.0", newer: true });
-  });
+  posix(
+    "npm global package under nvm's Node.js: package.json's name and version",
+    async () => {
+      const root = tree({
+        ".nvm/versions/node/v24.16.0/lib/node_modules/@scope/tool/package.json":
+          '{"name":"@scope/tool","version":"1.2.3"}',
+        ".nvm/versions/node/v24.16.0/lib/node_modules/@scope/tool/cli.js":
+          exec(),
+        ".nvm/versions/node/v24.16.0/bin/tool": {
+          link: "../lib/node_modules/@scope/tool/cli.js",
+        },
+      });
+      const ctx = fakeCtx({
+        fetch: {
+          "https://registry.npmjs.org/@scope%2Ftool/latest": {
+            version: "1.3.0",
+          },
+        },
+      });
+      const i = detect(
+        target(join(root, ".nvm/versions/node/v24.16.0/bin/tool")),
+        ctx,
+      );
+      expect(i).toMatchObject({
+        installer: "npm",
+        package: "@scope/tool",
+        version: "1.2.3",
+        update: "npm install -g @scope/tool@latest",
+      });
+      expect(i.note).toContain("nvm's Node.js 24.16.0");
+      expect(await i.latest!()).toEqual({ version: "1.3.0", newer: true });
+    },
+  );
 
-  test("bun global package", () => {
+  posix("bun global package", () => {
     const root = tree({
       ".bun/install/global/node_modules/cp/package.json":
         '{"name":"cp","version":"2.0.0"}',
@@ -168,7 +178,7 @@ describe("Node.js", () => {
     });
   });
 
-  test("Volta's shim: volta which names the program", () => {
+  posix("Volta's shim: volta which names the program", () => {
     const root = tree({
       ".volta/bin/volta-shim": exec(),
       ".volta/bin/node": { link: "volta-shim" },
@@ -225,7 +235,7 @@ describe("version managers", () => {
 });
 
 describe("Python", () => {
-  test("uv tool: a link into the tool's venv", async () => {
+  posix("uv tool: a link into the tool's venv", async () => {
     const root = tree({
       "share/uv/tools/ruff/uv-receipt.toml": "[tool]\n",
       "share/uv/tools/ruff/lib/python3.12/site-packages/ruff-0.9.0.dist-info/METADATA":
@@ -267,7 +277,7 @@ describe("Python", () => {
     });
   });
 
-  test("pipx", () => {
+  posix("pipx", () => {
     const root = tree({
       "pipx/venvs/black/pipx_metadata.json":
         '{"main_package":{"package":"black","package_version":"24.1.0","apps":["black","blackd"]}}',
@@ -337,7 +347,7 @@ describe("Rust and Go", () => {
     ).toMatchObject({ installer: "rustup", update: "rustup update" });
   });
 
-  test("go install: go version -m names the module", async () => {
+  posix("go install: go version -m names the module", async () => {
     const root = tree({ "go/bin/gopls": exec() });
     const file = join(root, "go/bin/gopls");
     const ctx = fakeCtx({
@@ -633,7 +643,7 @@ describe("the rest", () => {
     expect(i.update).toBeUndefined();
   });
 
-  test("every copy in PATH, the same file through a link once", async () => {
+  posix("every copy in PATH, the same file through a link once", async () => {
     const root = tree({
       "usr/bin/tool": exec(),
       bin: { link: "usr/bin" },

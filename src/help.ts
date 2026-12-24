@@ -12,6 +12,8 @@ export const TAGLINE_LINES = [
 
 export function help(): string {
   return `Usage: apphound [NAME] [OPTIONS]
+       apphound completion SHELL
+       apphound upgrade
 
 Without NAME, lists every program in PATH with how it was installed: at a
 terminal, a full-screen list to search (/) and open (enter) one program's
@@ -32,6 +34,16 @@ else is a manual install.
 Asking for the latest version may use the network: npm, PyPI, crates.io, the Go
 proxy, nodejs.org, GitHub; apt, dnf, pacman, Homebrew, Scoop and winget answer
 from what they last downloaded. Exits 1 when NAME is not in PATH.
+
+Commands:
+  completion SHELL  print the completion script: bash, zsh, fish or powershell
+  upgrade           update apphound to the latest release, when install.sh or
+                    install.ps1 installed it; otherwise print the command
+A program named completion or upgrade: apphound -- upgrade
+
+Once a week apphound asks npm, in the background, whether it has a newer
+version, and says so after a command, with the command that updates it. Never
+with --json, in CI or with APPHOUND_NO_UPDATE_CHECK=1.
 
 Options:
   --json         machine-readable output
