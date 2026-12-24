@@ -1,7 +1,7 @@
 // How a program was installed: each detector recognises one installer from where the file is and
 // what the installer recorded; the first that does wins. Then tools that update themselves, then
 // "manual".
-import { bare, slash } from "./files.ts";
+import { bare, readText, slash } from "./files.ts";
 import {
   githubLatest,
   npmLatest,
@@ -45,7 +45,12 @@ import {
 /** Tools installed by their own script, which update themselves. */
 const SELF_UPDATING: Record<
   string,
-  { update: string; latest?: (ctx: Ctx, v?: string) => Promise<Latest> }
+  {
+    update: string;
+    latest?: (ctx: Ctx, v?: string) => Promise<Latest>;
+    /** The version read from the file itself, without running it. */
+    version?: (file: string) => string | undefined;
+  }
 > = {
   claude: {
     update: "claude update",
@@ -69,6 +74,11 @@ const SELF_UPDATING: Record<
       {
         update: `${n} upgrade`,
         latest: (c: Ctx, v?: string) => npmLatest(c, `@michelsalib/${n}`, v),
+        // install.sh's JS bundle starts with its package.json: name:"…",version:"…"
+        version: (file: string) =>
+          readText(file)?.match(
+            new RegExp(`name:"(?:@michelsalib/)?${n}",version:"([^"]+)"`),
+          )?.[1],
       },
     ]),
   ),
@@ -78,12 +88,13 @@ const selfUpdating: Detector = (t, ctx) => {
   const name = bare(t.file);
   const known = SELF_UPDATING[name];
   if (!known) return undefined;
-  const version = runVersion(ctx, t);
+  const read = known.version?.(t.real);
+  const version = read ?? runVersion(ctx, t);
   return {
     installer: "self",
     label: "its own installer",
     version,
-    versionFrom: "--version",
+    versionFrom: read ? undefined : "--version",
     update: known.update,
     latest: known.latest && (() => known.latest!(ctx, version)),
   };

@@ -626,6 +626,29 @@ describe("the rest", () => {
     expect(await i.latest!()).toEqual({ version: "1.5.1", newer: true });
   });
 
+  test("a hound installed by install.sh: its version read from the bundle, not run", () => {
+    const root = tree({
+      ".local/bin/envhound": exec(
+        '#!/usr/bin/env node\nvar Q={name:"envhound",version:"0.6.0",description:"…"};\n',
+      ),
+      ".local/bin/apphound": exec(
+        '#!/usr/bin/env node\nvar S={name:"@michelsalib/apphound",version:"0.1.0"};\n',
+      ),
+    });
+    for (const [name, version] of [
+      ["envhound", "0.6.0"],
+      ["apphound", "0.1.0"],
+    ] as const) {
+      const i = detect(target(join(root, ".local/bin", name)), fakeCtx({}));
+      expect(i).toMatchObject({
+        installer: "self",
+        version,
+        update: `${name} upgrade`,
+      });
+      expect(i.versionFrom).toBeUndefined();
+    }
+  });
+
   test("manual: its --version, and no update command", () => {
     const root = tree({ "bin/thing": exec() });
     const file = join(root, "bin/thing");
