@@ -59,6 +59,14 @@ On Windows, in PowerShell:
 irm https://github.com/michelsalib/apphound/releases/latest/download/install.ps1 | iex
 ```
 
+With a package manager, which installs the standalone binary:
+
+```sh
+brew install michelsalib/apphound/apphound                    # Homebrew, macOS and Linux
+scoop bucket add apphound https://github.com/michelsalib/scoop-apphound
+scoop install apphound/apphound                               # Scoop, Windows
+```
+
 To pin a version, or to read the script before running it:
 
 ```sh

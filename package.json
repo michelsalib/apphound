@@ -18,7 +18,7 @@
     "type": "git",
     "url": "git+https://github.com/michelsalib/apphound.git"
   },
-  "homepage": "https://github.com/michelsalib/apphound",
+  "homepage": "https://micheldev.com/apphound",
   "bugs": "https://github.com/michelsalib/apphound/issues",
   "type": "module",
   "bin": {
