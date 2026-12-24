@@ -1,6 +1,6 @@
 {
   "name": "@michelsalib/apphound",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Find how a program was installed, where it lives, which version it is, and how to update it",
   "keywords": [
     "which",

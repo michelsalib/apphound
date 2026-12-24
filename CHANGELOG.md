@@ -2,7 +2,7 @@
 
 All notable changes to apphound. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.1.0 (2026-12-24)
 
 The first release.
 
