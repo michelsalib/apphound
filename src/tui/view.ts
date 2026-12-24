@@ -139,7 +139,11 @@ function openView(
   const dim = code("2", st.color);
   const open = s.open!;
   const body = open.report
-    ? renderReport(open.report, { home: st.home, color: st.color }).split("\n")
+    ? renderReport(open.report, {
+        home: st.home,
+        color: st.color,
+        windows: process.platform === "win32",
+      }).split("\n")
     : [
         dim(
           `checking ${open.name}: its installer, its version, the latest one…`,

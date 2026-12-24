@@ -168,6 +168,7 @@ async function main(argv: string[]): Promise<number> {
   const opts = {
     home: ctx.home,
     color: !!process.stdout.isTTY && !process.env.NO_COLOR,
+    windows: WINDOWS,
   };
   if (!name) {
     const interactive =

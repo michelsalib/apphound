@@ -19,18 +19,23 @@ import type { Env } from "./model.ts";
 export interface Match {
   file: string;
   dir: string;
+  /** Its PATH entry's position, from 1, as in `echo $PATH`. */
+  index: number;
   /** Each symlink the file goes through, ending with the real file; empty when it is one. */
   links: string[];
 }
 
-/** PATH's entries, in order, without empty and repeated ones. */
-export function pathDirs(env: Env, platform: NodeJS.Platform): string[] {
+/** PATH's entries, in order, without empty and repeated ones, each with its position from 1. */
+export function pathDirs(
+  env: Env,
+  platform: NodeJS.Platform,
+): { dir: string; index: number }[] {
   const windows = platform === "win32";
   const raw = (windows ? (env.Path ?? env.PATH) : env.PATH) ?? "";
   const sep = windows ? ";" : ":";
   const seen = new Set<string>();
-  const dirs: string[] = [];
-  for (const d of raw.split(sep)) {
+  const dirs: { dir: string; index: number }[] = [];
+  for (const [i, d] of raw.split(sep).entries()) {
     const dir = windows ? d.replace(/^"(.*)"$/, "$1") : d;
     const key = windows
       ? win32
@@ -40,7 +45,7 @@ export function pathDirs(env: Env, platform: NodeJS.Platform): string[] {
       : dir;
     if (!dir || seen.has(key)) continue;
     seen.add(key);
-    dirs.push(dir);
+    dirs.push({ dir, index: i + 1 });
   }
   return dirs;
 }
@@ -104,11 +109,11 @@ export function findCommand(
   env: Env,
   platform: NodeJS.Platform,
 ): Match[] {
-  return pathDirs(env, platform).flatMap((dir) =>
+  return pathDirs(env, platform).flatMap(({ dir, index }) =>
     names(command, env, platform)
       .map((n) => join(dir, n))
       .filter((f) => runnable(f, platform))
-      .map((file) => ({ file, dir, links: links(file) })),
+      .map((file) => ({ file, dir, index, links: links(file) })),
   );
 }
 
@@ -135,13 +140,19 @@ function script(file: string): boolean {
 function* pathFiles(
   env: Env,
   platform: NodeJS.Platform,
-): Generator<{ name: string; file: string; dir: string; drive: boolean }> {
+): Generator<{
+  name: string;
+  file: string;
+  dir: string;
+  index: number;
+  drive: boolean;
+}> {
   const windows = platform === "win32";
   const exts = (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
     .split(";")
     .filter(Boolean)
     .map((e) => e.toLowerCase());
-  for (const dir of pathDirs(env, platform)) {
+  for (const { dir, index } of pathDirs(env, platform)) {
     // from WSL, a stat on a Windows drive takes milliseconds: there, a file's name says it runs
     const drive = platform === "linux" && /^\/mnt\/[a-z]\//.test(dir);
     let entries: Dirent[];
@@ -161,7 +172,7 @@ function* pathFiles(
       if (drive) {
         if (!e.isFile() || !(/\.exe$/i.test(e.name) || script(file))) continue;
       } else if (!runnable(file, platform)) continue;
-      yield { name, file, dir, drive };
+      yield { name, file, dir, index, drive };
     }
   }
 }
@@ -172,8 +183,8 @@ export function listCommands(
   platform: NodeJS.Platform,
 ): Map<string, Match[]> {
   const all = new Map<string, Match[]>();
-  for (const { name, file, dir, drive } of pathFiles(env, platform)) {
-    const m = { file, dir, links: drive ? [] : links(file) };
+  for (const { name, file, dir, index, drive } of pathFiles(env, platform)) {
+    const m = { file, dir, index, links: drive ? [] : links(file) };
     const list = all.get(name);
     if (list) list.push(m);
     else all.set(name, [m]);

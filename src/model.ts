@@ -46,6 +46,8 @@ export interface Found {
   file: string;
   /** The PATH entry it is in. */
   dir: string;
+  /** That entry's position in PATH, from 1, as in `echo $PATH`. */
+  index: number;
   /** Each symlink it goes through, ending with the file that runs. */
   links: string[];
   /** For a version manager's shim (mise, asdf, volta): the program it runs. */

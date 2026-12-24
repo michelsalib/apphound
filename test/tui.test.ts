@@ -18,6 +18,7 @@ const entry = (name: string, version?: string): Entry => ({
   name,
   file: `/usr/bin/${name}`,
   dir: "/usr/bin",
+  index: 1,
   links: [],
   copies: 1,
   install: { installer: "apt", label: `apt (package ${name})`, version },

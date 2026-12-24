@@ -12,6 +12,7 @@ const entry = (name: string, installer: string, file: string): Entry => ({
   name,
   file,
   dir: "/x",
+  index: 1,
   links: [],
   copies: 1,
   install: { installer, label: `${installer} (run through something)` },
@@ -38,23 +39,27 @@ test("search: every word, in name, installer or path, names first; not the label
   expect(search(entries, "")).toEqual(entries);
 });
 
-posix("listCommands: each name once, its files in PATH order", () => {
-  const root = tree({
-    "a/tool": { exec: "#!/bin/sh\n" },
-    "a/notes.txt": "not a program",
-    "b/tool": { exec: "#!/bin/sh\n" },
-    "b/other": { exec: "#!/bin/sh\n" },
-  });
-  const all = listCommands(
-    { PATH: `${join(root, "a")}:${join(root, "b")}` },
-    "linux",
-  );
-  expect([...all.keys()].sort()).toEqual(["other", "tool"]);
-  expect(all.get("tool")!.map((m) => m.file)).toEqual([
-    join(root, "a/tool"),
-    join(root, "b/tool"),
-  ]);
-});
+posix(
+  "listCommands: each name once, its files in PATH order, with their PATH positions",
+  () => {
+    const root = tree({
+      "a/tool": { exec: "#!/bin/sh\n" },
+      "a/notes.txt": "not a program",
+      "b/tool": { exec: "#!/bin/sh\n" },
+      "b/other": { exec: "#!/bin/sh\n" },
+    });
+    // positions count every entry, empty and repeated ones too, as `echo $PATH` shows them
+    const all = listCommands(
+      { PATH: `${join(root, "a")}::${join(root, "a")}:${join(root, "b")}` },
+      "linux",
+    );
+    expect([...all.keys()].sort()).toEqual(["other", "tool"]);
+    expect(all.get("tool")!.map((m) => [m.file, m.index])).toEqual([
+      [join(root, "a/tool"), 1],
+      [join(root, "b/tool"), 4],
+    ]);
+  },
+);
 
 test("listCtx answers dpkg from one query, and never runs a program", () => {
   const ctx = fakeCtx({

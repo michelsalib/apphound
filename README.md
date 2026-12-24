@@ -13,18 +13,21 @@ command, by finding every copy in `PATH` and asking the installer that put each 
 ```
 $ apphound gh
 gh 2.106.0 · apt (package gh)
-  /usr/bin/gh
+  /usr/bin/gh (PATH #12)
 ! 2.108.0 is available
   update: sudo apt update && sudo apt install --only-upgrade gh
 
 Also in PATH, hidden by it:
-  /bin/gh, the same file
+  /bin/gh (PATH #14), the same file
+
+Aliases, functions and builtins come before PATH: type gh shows them.
+Who put each directory in PATH, and where: npx @michelsalib/envhound path
 ```
 
 ```
 $ apphound node
 node 24.16.0 · nvm
-  ~/.nvm/versions/node/v24.16.0/bin/node
+  ~/.nvm/versions/node/v24.16.0/bin/node (PATH #3)
 ! 24.24.0 is available
   update: nvm install 24 --reinstall-packages-from=24.16.0
 ```
@@ -32,7 +35,7 @@ node 24.16.0 · nvm
 ```
 PS> apphound gh
 gh 2.106.0 · Windows installer (GitHub CLI, winget: GitHub.cli)
-  C:\Program Files\GitHub CLI\gh.exe
+  C:\Program Files\GitHub CLI\gh.exe (PATH #9)
 ! 2.108.0 is available
   update: winget upgrade --id GitHub.cli
 ```
@@ -104,6 +107,9 @@ For the copy that runs, apphound shows its version, the installer and package be
 installer has a newer version, and the command that updates it. Then the copies it hides, each with
 its own installer, or `the same file` when a link leads to the one that runs. Symlinks are followed
 one hop at a time, and version managers' shims (mise, asdf, Volta) to the program they run here.
+Each file comes with its position in `PATH`, as `echo $PATH` numbers them; which startup file line
+(or, on Windows, which registry value) put that directory there is
+[envhound](https://github.com/michelsalib/envhound)'s job: `envhound path`.
 Exits 1 when `NAME` is not in `PATH`.
 
 Without a name, at a terminal, apphound lists every program in `PATH`, the one that runs for each
