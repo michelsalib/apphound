@@ -4,8 +4,8 @@ import { type Entry, listCtx, listInstalls, search } from "../src/list.ts";
 import { listCommands } from "../src/path.ts";
 import { fakeCtx, tree } from "./helpers.ts";
 
-// A Linux or macOS layout: symlinks, executable bits and / paths, which a Windows file system can't
-// stand for. Windows' own layouts have their own tests.
+// A Linux or macOS layout: symlinks, executable bits, / paths and a PATH split on ":", which a
+// Windows file system can't stand for (C:\x splits in two). Windows' own layouts have their own tests.
 const posix = test.skipIf(process.platform === "win32");
 
 const entry = (name: string, installer: string, file: string): Entry => ({
@@ -77,19 +77,24 @@ test("listCtx answers dpkg from one query, and never runs a program", () => {
   expect(ctx.ran).toHaveLength(2);
 });
 
-test("listInstalls: the program that runs for each name, how many copies, by name", () => {
-  const root = tree({
-    "bin/zeta": { exec: "#!/bin/sh\n" },
-    "bin/alpha": { exec: "#!/bin/sh\n" },
-    "opt/alpha": { exec: "#!/bin/sh\n" },
-  });
-  const entries = listInstalls(
-    fakeCtx({ env: { PATH: `${join(root, "bin")}:${join(root, "opt")}` } }),
-  );
-  expect(entries.map((e) => [e.name, e.copies, e.install.installer])).toEqual([
-    ["alpha", 2, "manual"],
-    ["zeta", 1, "manual"],
-  ]);
-  // in a list, a program's version is not asked: that would run every one of them
-  expect(entries[0]!.install.version).toBeUndefined();
-});
+posix(
+  "listInstalls: the program that runs for each name, how many copies, by name",
+  () => {
+    const root = tree({
+      "bin/zeta": { exec: "#!/bin/sh\n" },
+      "bin/alpha": { exec: "#!/bin/sh\n" },
+      "opt/alpha": { exec: "#!/bin/sh\n" },
+    });
+    const entries = listInstalls(
+      fakeCtx({ env: { PATH: `${join(root, "bin")}:${join(root, "opt")}` } }),
+    );
+    expect(entries.map((e) => [e.name, e.copies, e.install.installer])).toEqual(
+      [
+        ["alpha", 2, "manual"],
+        ["zeta", 1, "manual"],
+      ],
+    );
+    // in a list, a program's version is not asked: that would run every one of them
+    expect(entries[0]!.install.version).toBeUndefined();
+  },
+);

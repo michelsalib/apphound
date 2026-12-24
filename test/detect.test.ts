@@ -9,8 +9,8 @@ import { links } from "../src/path.ts";
 import { candidates } from "../src/system.ts";
 import { fakeCtx, tree } from "./helpers.ts";
 
-// A Linux or macOS layout: symlinks, executable bits and / paths, which a Windows file system can't
-// stand for. Windows' own layouts have their own tests.
+// A Linux or macOS layout: symlinks, executable bits, / paths and a PATH split on ":", which a
+// Windows file system can't stand for (C:\x splits in two). Windows' own layouts have their own tests.
 const posix = test.skipIf(process.platform === "win32");
 
 const target = (file: string, name = bare(file)): Target => {
@@ -200,7 +200,7 @@ describe("Node.js", () => {
 });
 
 describe("version managers", () => {
-  test("mise's shim, and its npm backend's tool name", () => {
+  posix("mise's shim, and its npm backend's tool name", () => {
     const root = tree({
       "mise/shims/prettier": exec(),
       "mise/installs/npm-prettier/3.3.0/bin/prettier": exec(),
@@ -218,7 +218,7 @@ describe("version managers", () => {
     });
   });
 
-  test("a shim with no version set here", () => {
+  posix("a shim with no version set here", () => {
     const root = tree({ ".asdf/shims/ruby": exec() });
     const ctx = fakeCtx({ env: { PATH: join(root, ".asdf/shims") } });
     const [f] = inspect("ruby", ctx);
@@ -668,7 +668,7 @@ describe("the rest", () => {
     expect(r.found[2]?.sameAs).toBeUndefined();
   });
 
-  test("a registry that fails is reported, not thrown", async () => {
+  posix("a registry that fails is reported, not thrown", async () => {
     const root = tree({ ".bun/bin/bun": exec() });
     const ctx = fakeCtx({ env: { PATH: join(root, ".bun/bin") } });
     const r = await report("bun", ctx);
