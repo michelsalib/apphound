@@ -1,0 +1,111 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# read-only: CI never writes to the repository
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [24]
+        # the oldest Node versions engines allows run the built file too
+        include:
+          - os: ubuntu-latest
+            node: 20
+          - os: ubuntu-latest
+            node: 22
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      # actions are pinned to a commit; Dependabot proposes updates
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      # bun runs the tests and the build; tests also run the built file on node,
+      # as users do, and the installers pick node first
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: bun install --frozen-lockfile
+      # bun's own type checker, linter and formatter
+      - run: bun check
+      - run: bun lint --max-warnings 0
+      - run: bun fmt --check
+      # the tests start real processes (bash, PowerShell, npm, the installers), slow on a cold runner
+      - run: bun test --coverage --timeout 30000
+      - run: bun run build
+      - run: node dist/apphound.js --version
+      # the release files must be reproducible from the source: the same build twice
+      - name: Build is deterministic
+        if: runner.os == 'Linux'
+        run: cp dist/apphound.js /tmp/first.js && bun run build && cmp /tmp/first.js dist/apphound.js
+      - run: shellcheck install.sh scripts/update-package-repos.sh
+        if: runner.os == 'Linux'
+      - name: PSScriptAnalyzer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+          $issues = Invoke-ScriptAnalyzer -Path install.ps1 -Severity Warning,Error
+          $issues | Format-Table -AutoSize
+          if ($issues) { exit 1 }
+
+  # bun compile builds machine code for the machine it runs on only, so each release binary is built
+  # on its own OS and CPU, here and in the release, then run there
+  binaries:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, bin: apphound-linux-x64 }
+          - { os: ubuntu-24.04-arm, bin: apphound-linux-arm64 }
+          - { os: macos-15-intel, bin: apphound-darwin-x64 }
+          - { os: macos-latest, bin: apphound-darwin-arm64 }
+          - { os: windows-latest, bin: apphound-windows-x64.exe }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      # the release files must be reproducible from the source: the same build twice
+      - name: Build, twice
+        shell: bash
+        run: |
+          bun run build:bin
+          cp "dist/bin/$BIN" "$RUNNER_TEMP/first"
+          bun run build:bin
+          cmp "$RUNNER_TEMP/first" "dist/bin/$BIN"
+          (cd dist/bin && (sha256sum "$BIN" 2>/dev/null || shasum -a 256 "$BIN"))
+        env:
+          BIN: ${{ matrix.bin }}
+      # on the runner's real installers: what it says about git and node, and the whole PATH
+      - name: Run it
+        shell: bash
+        run: |
+          "dist/bin/$BIN" --version
+          "dist/bin/$BIN" git
+          "dist/bin/$BIN" node
+          "dist/bin/$BIN" > "$RUNNER_TEMP/list.txt"
+          wc -l "$RUNNER_TEMP/list.txt"
+        env:
+          BIN: ${{ matrix.bin }}

@@ -4,6 +4,8 @@ import type { Found, Install, Report } from "./model.ts";
 export interface RenderOptions {
   home: string;
   color: boolean;
+  /** PowerShell's words in the hints: Get-Command, not type */
+  windows?: boolean;
 }
 
 export function paint(o: { color: boolean }) {
@@ -57,7 +59,7 @@ export function render(r: Report, o: RenderOptions): string {
   const i = first.install;
   const out = [
     `${c.bold(r.name)} ${version(i, o)} ${c.dim("·")} ${i.label}`,
-    `  ${where(first, o)}`,
+    `  ${where(first, o)}${c.dim(` (PATH #${first.index})`)}`,
   ];
   if (i.note) out.push(c.dim(`  ${tilde(i.note, o.home)}`));
   const l = r.latest;
@@ -74,10 +76,19 @@ export function render(r: Report, o: RenderOptions): string {
       "Also in PATH, hidden by it:",
       ...hidden.map((f) =>
         f.sameAs
-          ? `  ${tilde(f.file, o.home)}${c.dim(", the same file")}`
-          : `  ${where(f, o)}${c.dim(` · ${f.install.version ?? "version unknown"} · ${f.install.label}`)}`,
+          ? `  ${tilde(f.file, o.home)}${c.dim(` (PATH #${f.index}), the same file`)}`
+          : `  ${where(f, o)}${c.dim(` (PATH #${f.index}) · ${f.install.version ?? "version unknown"} · ${f.install.label}`)}`,
       ),
     );
+  out.push(
+    "",
+    c.dim(
+      `Aliases, functions and builtins come before PATH: ${o.windows ? "Get-Command" : "type"} ${r.name} shows them.`,
+    ),
+    c.dim(
+      "Who put each directory in PATH, and where: npx @michelsalib/envhound path",
+    ),
+  );
   return out.join("\n");
 }
 

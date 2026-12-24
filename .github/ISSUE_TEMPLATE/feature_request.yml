@@ -1,0 +1,16 @@
+name: Feature request
+description: Something apphound should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were trying to find out (an installer apphound doesn't know, a wrong update command…), and why apphound didn't help.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: The command or output you have in mind, if any.

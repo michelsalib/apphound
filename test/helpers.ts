@@ -2,6 +2,7 @@ import {
   chmodSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -44,7 +45,9 @@ export function fakeCtx(o: {
 export function tree(
   files: Record<string, string | { link: string } | { exec: string }>,
 ): string {
-  const root = mkdtempSync(join(tmpdir(), "apphound-"));
+  // resolved: on macOS the temp folder is under /var, a symlink to /private/var, and apphound
+  // follows links to the real file, so fake answers keyed on /var would never match
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "apphound-")));
   for (const [path, v] of Object.entries(files)) {
     const p = join(root, path);
     mkdirSync(dirname(p), { recursive: true });

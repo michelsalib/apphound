@@ -36,6 +36,17 @@ test("usage errors exit 2, a name not in PATH 1", () => {
   expect(r.stdout).toBe("apphound-no-such-program is not in PATH\n");
 });
 
+test("completion and upgrade are commands, unless -- comes first", () => {
+  expect(cli(["completion", "bash"]).stdout).toContain("apphound __complete");
+  expect(cli(["completion"]).status).toBe(2);
+  expect(cli(["completion", "tcsh"]).status).toBe(2);
+  // a checkout: told its own command, nothing downloaded
+  expect(cli(["upgrade"]).stdout).toContain("git pull && bun run build");
+  const r = cli(["--", "upgrade"], { PATH: "/nonexistent" });
+  expect(r.status).toBe(1);
+  expect(r.stdout).toBe("upgrade is not in PATH\n");
+});
+
 test.skipIf(onWindows)(
   "without a name, piped: every program in PATH, in columns",
   () => {
@@ -76,7 +87,7 @@ test.skipIf(onWindows)(
   },
 );
 
-test("render: the one that runs, the update, and the copies it hides", () => {
+test("render: the one that runs, the update, the copies it hides, each with its PATH position", () => {
   const text = render(
     {
       name: "gh",
@@ -84,6 +95,7 @@ test("render: the one that runs, the update, and the copies it hides", () => {
         {
           file: "/usr/bin/gh",
           dir: "/usr/bin",
+          index: 3,
           links: [],
           install: {
             installer: "apt",
@@ -95,6 +107,7 @@ test("render: the one that runs, the update, and the copies it hides", () => {
         {
           file: "/bin/gh",
           dir: "/bin",
+          index: 5,
           links: ["/usr/bin/gh"],
           sameAs: "/usr/bin/gh",
           install: { installer: "apt", label: "apt (package gh)" },
@@ -102,6 +115,7 @@ test("render: the one that runs, the update, and the copies it hides", () => {
         {
           file: "/home/me/.local/bin/gh",
           dir: "/home/me/.local/bin",
+          index: 6,
           links: [],
           install: {
             installer: "manual",
@@ -115,11 +129,14 @@ test("render: the one that runs, the update, and the copies it hides", () => {
     { home: "/home/me", color: false },
   );
   expect(text).toBe(`gh 2.106.0 · apt (package gh)
-  /usr/bin/gh
+  /usr/bin/gh (PATH #3)
 ! 2.108.0 is available
   update: sudo apt install --only-upgrade gh
 
 Also in PATH, hidden by it:
-  /bin/gh, the same file
-  ~/.local/bin/gh · 2.0.0 · no package manager`);
+  /bin/gh (PATH #5), the same file
+  ~/.local/bin/gh (PATH #6) · 2.0.0 · no package manager
+
+Aliases, functions and builtins come before PATH: type gh shows them.
+Who put each directory in PATH, and where: npx @michelsalib/envhound path`);
 });

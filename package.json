@@ -1,21 +1,42 @@
 {
   "name": "@michelsalib/apphound",
   "version": "0.0.0",
-  "private": true,
   "description": "Find how a program was installed, where it lives, which version it is, and how to update it",
+  "keywords": [
+    "which",
+    "path",
+    "package-manager",
+    "homebrew",
+    "apt",
+    "npm",
+    "winget",
+    "updates"
+  ],
   "license": "MIT",
   "author": "Michel Salib",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/michelsalib/apphound.git"
+  },
+  "homepage": "https://micheldev.com/apphound",
+  "bugs": "https://github.com/michelsalib/apphound/issues",
   "type": "module",
   "bin": {
     "apphound": "dist/apphound.js"
   },
+  "files": [
+    "dist/apphound.js",
+    "dist/SHA256SUMS"
+  ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "dev": "bun src/cli.ts",
     "build": "bun build src/cli.ts --target=node --minify --outfile dist/apphound.js",
-    "test": "bun test --timeout 30000"
+    "build:bin": "bun scripts/build-binaries.ts",
+    "test": "bun test --timeout 30000",
+    "prepublishOnly": "bun check && bun lint --max-warnings 0 && bun fmt --check && bun run build && bun test --timeout 30000"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",

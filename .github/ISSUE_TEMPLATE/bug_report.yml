@@ -1,0 +1,30 @@
+name: Bug report
+description: apphound shows something wrong, or a command fails
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what it printed, and what you expected instead (which installer, version or update command).
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: How the program was installed (the installer and the command you used), and `apphound NAME --json` for it.
+  - type: input
+    id: version
+    attributes:
+      label: apphound version
+      description: The output of `apphound --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: OS and version, and how you installed apphound (npm, install.sh, install.ps1, npx…)
+    validations:
+      required: true

@@ -13,18 +13,21 @@ command, by finding every copy in `PATH` and asking the installer that put each 
 ```
 $ apphound gh
 gh 2.106.0 · apt (package gh)
-  /usr/bin/gh
+  /usr/bin/gh (PATH #12)
 ! 2.108.0 is available
   update: sudo apt update && sudo apt install --only-upgrade gh
 
 Also in PATH, hidden by it:
-  /bin/gh, the same file
+  /bin/gh (PATH #14), the same file
+
+Aliases, functions and builtins come before PATH: type gh shows them.
+Who put each directory in PATH, and where: npx @michelsalib/envhound path
 ```
 
 ```
 $ apphound node
 node 24.16.0 · nvm
-  ~/.nvm/versions/node/v24.16.0/bin/node
+  ~/.nvm/versions/node/v24.16.0/bin/node (PATH #3)
 ! 24.24.0 is available
   update: nvm install 24 --reinstall-packages-from=24.16.0
 ```
@@ -32,12 +35,73 @@ node 24.16.0 · nvm
 ```
 PS> apphound gh
 gh 2.106.0 · Windows installer (GitHub CLI, winget: GitHub.cli)
-  C:\Program Files\GitHub CLI\gh.exe
+  C:\Program Files\GitHub CLI\gh.exe (PATH #9)
 ! 2.108.0 is available
   update: winget upgrade --id GitHub.cli
 ```
 
 Sister of [envhound](https://github.com/michelsalib/envhound) and [nethound](https://github.com/michelsalib/nethound).
+
+## Install
+
+apphound is a single JavaScript file that runs on Node ≥ 20 or Bun, on Linux, macOS and Windows.
+Without either, the installers fetch a standalone binary instead, which needs nothing.
+
+```sh
+npx @michelsalib/apphound gh                # or: bunx @michelsalib/apphound gh, nothing to install
+npm install -g @michelsalib/apphound        # or: bun add -g @michelsalib/apphound
+curl -fsSL https://github.com/michelsalib/apphound/releases/latest/download/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://github.com/michelsalib/apphound/releases/latest/download/install.ps1 | iex
+```
+
+With a package manager, which installs the standalone binary:
+
+```sh
+brew install michelsalib/apphound/apphound                    # Homebrew, macOS and Linux
+scoop bucket add apphound https://github.com/michelsalib/scoop-apphound
+scoop install apphound/apphound                               # Scoop, Windows
+```
+
+To pin a version, or to read the script before running it:
+
+```sh
+curl -fsSL https://github.com/michelsalib/apphound/releases/download/v0.1.0/install.sh -o install.sh
+less install.sh && sh install.sh
+gh attestation verify install.sh -R michelsalib/apphound   # optional: proves GitHub Actions built it
+```
+
+`install.sh` puts `apphound` in `~/.local/bin` (`APPHOUND_INSTALL_DIR` to change it,
+`APPHOUND_VERSION=0.1.0` to pin a version), checks it against the release's `SHA256SUMS`, and runs it
+on Node, or on Bun when there is no Node ≥ 20. With neither, or with `APPHOUND_BINARY=1`, it installs
+the standalone binary for your system (Linux and macOS, x64 and arm64; about 45 MB, as it carries the
+Bun runtime). It also installs bash completion where bash-completion loads it, and fish completion
+when fish is installed; it never edits your startup files, so for zsh it prints the line to add.
+
+`install.ps1` does the same on Windows: it puts `apphound.mjs` and an `apphound.cmd` launcher (or,
+without Node or Bun, `apphound.exe`) in `%LOCALAPPDATA%\Programs\apphound` (same
+`APPHOUND_INSTALL_DIR` and `APPHOUND_VERSION`), checks it against `SHA256SUMS`, and prints the line for
+PowerShell completion and, if needed, the one that puts it in your `Path`.
+
+The binaries are release files too (`apphound-linux-x64`, `apphound-linux-arm64`,
+`apphound-darwin-x64`, `apphound-darwin-arm64`, `apphound-windows-x64.exe`), listed in `SHA256SUMS`
+and attested like the rest.
+
+**Updates.** Once a week apphound asks the npm registry, in the background, whether a newer version
+exists, and when there is one says so after a command, at most once a week, with the update command
+for how you installed it: `apphound upgrade` for `install.sh` and `install.ps1`,
+`npm install -g @michelsalib/apphound@latest`, `npx @michelsalib/apphound@latest`, and so on. It stays
+quiet in scripts, CI, with `--json`, and with `APPHOUND_NO_UPDATE_CHECK=1`.
+
+`apphound upgrade` never runs anything it downloads. It fetches the latest `apphound.js` (or binary)
+from the GitHub release, checks it against the release's `SHA256SUMS`, and requires it to be byte for
+byte the file published in the npm package of the same version, so a tampered release would have to
+be tampered with on both GitHub and npm. Only then does it replace itself, in one rename. Downloads
+are https only. See [SECURITY.md](SECURITY.md).
 
 ## Usage
 
@@ -51,6 +115,9 @@ For the copy that runs, apphound shows its version, the installer and package be
 installer has a newer version, and the command that updates it. Then the copies it hides, each with
 its own installer, or `the same file` when a link leads to the one that runs. Symlinks are followed
 one hop at a time, and version managers' shims (mise, asdf, Volta) to the program they run here.
+Each file comes with its position in `PATH`, as `echo $PATH` numbers them; which startup file line
+(or, on Windows, which registry value) put that directory there is
+[envhound](https://github.com/michelsalib/envhound)'s job: `envhound path`.
 Exits 1 when `NAME` is not in `PATH`.
 
 Without a name, at a terminal, apphound lists every program in `PATH`, the one that runs for each
@@ -93,11 +160,34 @@ instead, one program per line.
 | Scoop, Chocolatey            | their shims and `apps\`, `lib\`                                                  | Scoop's buckets, `choco search`                      | `scoop update`, `choco upgrade`                            |
 | winget                       | its portable packages; installed programs winget recognises                      | `winget list`'s Available column                     | `winget upgrade --id ID`                                   |
 | Microsoft Store, Windows     | `WindowsApps` aliases, `%SystemRoot%`                                            |                                                      | the Store, Windows Update                                  |
-| Tools that update themselves | claude, bun, deno, uv, mise, oh-my-posh, envhound, nethound                      | npm, PyPI, crates.io, GitHub                         | `claude update`, `bun upgrade`…                            |
+| Tools that update themselves | claude, bun, deno, uv, mise, oh-my-posh, envhound, nethound, apphound            | npm, PyPI, crates.io, GitHub                         | `claude update`, `bun upgrade`…                            |
 
 Anything else is a manual install: apphound says so, with the version the program prints for
 `--version` (on Windows, the one in its file properties: an unknown `.exe` is never run). From WSL, a
 program on a Windows drive is shown as one; run apphound in Windows to see how it was installed there.
+
+## Shell completion
+
+`install.sh` sets up bash and fish completion for you. Otherwise:
+
+```sh
+eval "$(apphound completion bash)"                                # in ~/.bashrc
+eval "$(apphound completion zsh)"                                 # in ~/.zshrc, after compinit
+apphound completion fish > ~/.config/fish/completions/apphound.fish
+```
+
+In PowerShell, save the script next to your profile, and load it from there:
+
+```powershell
+apphound completion powershell > "$(Split-Path $PROFILE)\apphound.ps1"
+Add-Content $PROFILE '. "$PSScriptRoot\apphound.ps1"'
+```
+
+Completion is dynamic: on each <kbd>Tab</kbd> the script asks `apphound` for candidates, so
+`apphound gi<Tab>` offers the programs in your `PATH` now, `git` among them.
+
+`completion` and `upgrade` are commands; for a program with one of those names, put `--` before it:
+`apphound -- upgrade`.
 
 ## How it works
 
@@ -125,6 +215,9 @@ bun test                 # unit tests + the built CLI on node
 bun check                # type check
 bun lint && bun fmt      # lint, format
 bun run build            # dist/apphound.js, plain JS for node >= 20
+bun run build:bin        # dist/bin: the standalone binary for this machine
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and its "Releasing" part for how a release is made.
 
 Source uses only `node:` APIs, so the build runs on both Node and Bun.
